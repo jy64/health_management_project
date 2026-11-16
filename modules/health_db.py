@@ -1,5 +1,4 @@
 
-
 """
 작성자: 박지연
 작성일: 2026.11.16
@@ -30,6 +29,7 @@ from datetime import datetime
 
 class HealthRecord:
 
+    # 건강정보를 저장할 때 필요한 항목 설정
     def __init__(self, id, name, birth_year, gender, height, weight, bmi, status):
         self.id = id
         self.name = name
@@ -40,6 +40,7 @@ class HealthRecord:
         self.bmi = bmi
         self.status = status
 
+    # 건강정보를 딕셔너리 형태로 변환
     def to_dict(self):
         return {
             "id": self.id,
@@ -66,6 +67,43 @@ class HealthManager:
     def __init__(self):
         self.records = []
 
+    # 건강정보 목록에 새로운 환자 추가
+    def add_record(self, person):
+        self.records.append(person)
+        print("건강정보 추가 완료")
+
+    # 건강정보 목록 출력
+    def print_records(self):
+
+        print("\n===== 건강정보 목록 =====")
+
+        for p in self.records:
+            print(p.to_dict())
+
+    # 원래 데이터와 불러온 데이터 비교
+    def check_records(self, original_records):
+
+        original_data = []
+
+        for p in original_records:
+            if isinstance(p, dict):
+                original_data.append(p)
+            else:
+                original_data.append(p.to_dict())
+
+        loaded_data = []
+
+        for p in self.records:
+            loaded_data.append(p.to_dict())
+
+        if original_data == loaded_data:
+            print("데이터가 일치합니다.")
+            return True
+        else:
+            print("데이터가 일치하지 않습니다.")
+            return False
+
+    # 현재 연도와 환자 수를 이용해 고유 ID 생성
     def generate_patient_id(self):
         year = datetime.now().year
         count = 1
@@ -77,6 +115,7 @@ class HealthManager:
         return "P" + str(year) + "-" + str(count).zfill(4)
 
 
+    # JSON 파일로 건강정보 저장
     def save_json(self):
 
         data = []
@@ -89,7 +128,7 @@ class HealthManager:
 
         print("JSON 저장 완료")
 
-
+    # JSON 파일에서 건강정보 불러오기
     def load_json(self):
 
         try:
@@ -112,10 +151,11 @@ class HealthManager:
     # [AI 사용 주석]
     # AI 종류: ChatGPT (GPT-6)
     # AI 사용 목적: CSV 파일로 건강정보를 저장하고 불러오는 방법을 몰라서 사용
-   # 사용한 AI 프롬프트: 건강 기록을 CSV 파일로 저장하고, 파일을 읽어 객체로 변환하는 방법을 알려줘.
+    # 사용한 AI 프롬프트: 건강 기록을 CSV 파일로 저장하고, 파일을 읽어 객체로 변환하는 방법을 알려줘.
     # 사용 날짜: 2026.11.16
     # ==================================================
 
+    # CSV 파일로 건강정보 저장
     def save_csv(self):
 
         with open("data/health_data.csv", "w",
@@ -136,7 +176,7 @@ class HealthManager:
 
         print("CSV 저장 완료")
 
-
+    # CSV 파일에서 건강정보 불러오기
     def load_csv(self):
 
         try:
@@ -176,6 +216,7 @@ class HealthManager:
     # 사용 날짜: 2026.11.16
     # ==================================================
 
+    # TXT 파일로 건강정보 저장
     def save_txt(self):
 
         with open("data/health_data.txt", "w", encoding="utf-8") as f:
@@ -190,7 +231,7 @@ class HealthManager:
 
         print("TXT 저장 완료")
 
-
+    # TXT 파일에서 건강정보 불러오기
     def load_txt(self):
 
         try:
@@ -228,6 +269,7 @@ class HealthManager:
     # 사용 날짜: 2026.11.16
     # ==================================================
 
+    # Pickle 파일로 건강정보 저장
     def save_pickle(self):
 
         with open("data/health_data.pkl", "wb") as f:
@@ -235,7 +277,7 @@ class HealthManager:
 
         print("Pickle 저장 완료")
 
-
+    # Pickle 파일에서 건강정보 불러오기
     def load_pickle(self):
 
         try:
