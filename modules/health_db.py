@@ -288,3 +288,7 @@ class HealthManager:
 
         except FileNotFoundError:
             print("Pickle 파일이 없습니다.")
+
+
+#if __name__ == "__main__":
+#    test()
