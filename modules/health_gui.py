@@ -1,15 +1,23 @@
 
 """
 작성자: 박지연
-작성일: 2026.11.30
+작성일: 2026.12.01
 모듈명: health_gui.py
 주요 기능: 건강정보 관리 GUI
+
+AI 사용 주석
+- AI 종류: ChatGPT (GPT-6)
+- AI 사용 목적: GUI 요구사항 확인 후 수정 요청
+- 사용한 프롬프트: 내가 만든 GUI 설계도 보고 구현/요구서를 참고하여 기존 GUI 코드의 누락된 기능을 수정해줘.
+- 사용한 사람: 박지연
+- 사용 날짜: 2026.12.01
 """
 
 from tkinter import *
 from tkinter import ttk, messagebox
-from health_db import HealthRecord
-from health_logic import HealthManager
+from .health_db import HealthRecord
+from .health_logic import HealthManager
+import statistics
 
 
 class HealthGUI:
@@ -51,7 +59,9 @@ class HealthGUI:
             )
 
             entry = Entry(input_frame, width=10)
-            entry.grid(row=i // 3, column=(i % 3) * 2 + 1, padx=3, pady=5)
+            entry.grid(
+                row=i // 3, column=(i % 3) * 2 + 1, padx=3, pady=5
+            )
             self.entries[field] = entry
 
         button_frame = LabelFrame(top, text="입력 버튼")
@@ -104,6 +114,11 @@ class HealthGUI:
             command=self.delete_record
         ).pack(fill="x", pady=2)
 
+        Button(
+            manage_frame, text="통계", width=9,
+            command=self.show_statistics
+        ).pack(fill="x", pady=2)
+
     # 입력값 확인
     def get_input(self):
         name = self.entries["이름"].get().strip()
@@ -119,6 +134,9 @@ class HealthGUI:
         height = float(height)
         weight = float(weight)
 
+        if birth <= 0:
+            raise ValueError("올바른 출생연도를 입력해 주세요.")
+
         if height <= 0 or weight <= 0:
             raise ValueError("키와 몸무게는 0보다 커야 합니다.")
 
@@ -126,9 +144,16 @@ class HealthGUI:
 
     # 표에 목록 표시
     def display_records(self, records):
-        columns = ("id", "name", "birth", "gender", "height", "weight", "bmi", "status")
-        headings = ["ID", "이름", "출생연도", "성별", "키", "몸무게", "BMI", "비만도"]
+        columns = (
+            "id", "name", "birth", "gender",
+            "height", "weight", "bmi", "status"
+        )
+        headings = [
+            "ID", "이름", "출생연도", "성별",
+            "키", "몸무게", "BMI", "비만도"
+        ]
 
+        self.selected_id = None
         self.table.delete(*self.table.get_children())
         self.table["columns"] = columns
 
@@ -156,7 +181,8 @@ class HealthGUI:
             patient_id = self.manager.generate_patient_id()
 
             person = HealthRecord(
-                patient_id, name, birth, gender, height, weight, bmi, status
+                patient_id, name, birth, gender,
+                height, weight, bmi, status
             )
 
             success, message = self.manager.add_record(person)
@@ -165,7 +191,9 @@ class HealthGUI:
                 self.manager.save_json()
                 self.show_records()
                 self.clear_input()
-                messagebox.showinfo("등록", message + "\nID: " + patient_id)
+                messagebox.showinfo(
+                    "등록", message + "\nID: " + patient_id
+                )
             else:
                 messagebox.showwarning("등록", message)
 
@@ -181,7 +209,9 @@ class HealthGUI:
         keyword = self.entries["이름"].get().strip()
 
         if not keyword:
-            messagebox.showwarning("검색", "이름이나 ID를 입력해 주세요.")
+            messagebox.showwarning(
+                "검색", "이름이나 ID를 입력해 주세요."
+            )
             return
 
         results = self.manager.search_record(keyword)
@@ -190,20 +220,38 @@ class HealthGUI:
         if not results:
             messagebox.showinfo("검색", "검색 결과가 없습니다.")
 
-    # 표에서 선택한 사람의 ID 저장
+    # 표에서 선택한 사람의 정보를 입력칸에 표시
     def select_record(self, event=None):
         selected = self.table.selection()
 
-        if selected:
-            values = self.table.item(selected[0], "values")
+        if not selected:
+            return
 
-            if len(values) == 8:
-                self.selected_id = selected[0]
+        person = self.manager.get_detail(selected[0])
+
+        if person is None:
+            return
+
+        self.selected_id = person.id
+
+        values = [
+            person.name,
+            person.birth_year,
+            person.gender,
+            person.height,
+            person.weight
+        ]
+
+        for field, value in zip(self.entries, values):
+            self.entries[field].delete(0, END)
+            self.entries[field].insert(0, str(value))
 
     # 상세 조회
     def detail_record(self):
         if not self.selected_id:
-            messagebox.showwarning("상세조회", "목록에서 조회할 사람을 선택해 주세요.")
+            messagebox.showwarning(
+                "상세조회", "목록에서 조회할 사람을 선택해 주세요."
+            )
             return
 
         person = self.manager.get_detail(self.selected_id)
@@ -228,12 +276,16 @@ class HealthGUI:
         self.table.column("detail", width=600, anchor="w")
 
         for i, detail in enumerate(details):
-            self.table.insert("", END, iid="detail_" + str(i), values=(detail,))
+            self.table.insert(
+                "", END, iid="detail_" + str(i), values=(detail,)
+            )
 
     # 건강정보 수정
     def update_record(self):
         if not self.selected_id:
-            messagebox.showwarning("수정", "수정할 사람을 선택해 주세요.")
+            messagebox.showwarning(
+                "수정", "수정할 사람을 선택해 주세요."
+            )
             return
 
         try:
@@ -262,17 +314,64 @@ class HealthGUI:
     # 건강정보 삭제
     def delete_record(self):
         if not self.selected_id:
-            messagebox.showwarning("삭제", "삭제할 사람을 선택해 주세요.")
+            messagebox.showwarning(
+                "삭제", "삭제할 사람을 선택해 주세요."
+            )
             return
 
-        if messagebox.askyesno("삭제 확인", "선택한 정보를 삭제할까요?"):
+        if messagebox.askyesno(
+            "삭제 확인", "선택한 정보를 삭제할까요?"
+        ):
             if self.manager.delete_record(self.selected_id):
                 self.manager.save_json()
                 self.show_records()
                 self.clear_input()
-                messagebox.showinfo("삭제", "건강정보를 삭제했습니다.")
+                messagebox.showinfo(
+                    "삭제", "건강정보를 삭제했습니다."
+                )
             else:
-                messagebox.showwarning("삭제", "삭제할 정보를 찾을 수 없습니다.")
+                messagebox.showwarning(
+                    "삭제", "삭제할 정보를 찾을 수 없습니다."
+                )
+
+    # 건강정보 통계
+    def show_statistics(self):
+        records = self.manager.get_record()
+
+        if not records:
+            messagebox.showinfo("통계", "등록된 건강정보가 없습니다.")
+            return
+
+        heights = [p.height for p in records]
+        weights = [p.weight for p in records]
+        bmis = [p.bmi for p in records]
+
+        # 전체 데이터의 평균과 표준편차 계산
+        stats = [
+            ("등록 인원수", len(records)),
+            ("평균 키(cm)", round(statistics.mean(heights), 2)),
+            ("키 표준편차", round(statistics.pstdev(heights), 2)),
+            ("평균 몸무게(kg)", round(statistics.mean(weights), 2)),
+            ("몸무게 표준편차", round(statistics.pstdev(weights), 2)),
+            ("평균 BMI", round(statistics.mean(bmis), 2)),
+            ("BMI 표준편차", round(statistics.pstdev(bmis), 2))
+        ]
+
+        self.selected_id = None
+        self.table.delete(*self.table.get_children())
+        self.table["columns"] = ("item", "value")
+
+        self.table.heading("item", text="통계 항목")
+        self.table.heading("value", text="결과")
+
+        self.table.column("item", width=250, anchor="center")
+        self.table.column("value", width=250, anchor="center")
+
+        for i, (item, value) in enumerate(stats):
+            self.table.insert(
+                "", END, iid="stat_" + str(i),
+                values=(item, value)
+            )
 
     # 입력칸 비우기
     def clear_input(self):

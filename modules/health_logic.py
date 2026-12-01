@@ -10,9 +10,8 @@
 - HealthManager: 건강정보 관리 및 통계
 """
 
-from health_db import HealthRecord
-from health_db import HealthManager as DBHealthManager
-import statistics
+from .health_db import HealthRecord
+from .health_db import HealthManager as DBHealthManager
 
 
 # ==================================================
